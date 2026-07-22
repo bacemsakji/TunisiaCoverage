@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CouvertureNet — Fibre &amp; 5G</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    /* ── Reset & base ─────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --purple:     #7C3AED;
+      --purple-lt:  #EDE9FE;
+      --green:      #10B981;
+      --green-lt:   #D1FAE5;
+      --blue:       #3B82F6;
+      --blue-lt:    #DBEAFE;
+      --gold:       #F59E0B;
+      --bg:         #F8F9FA;
+      --card:       #FFFFFF;
+      --border:     #E5E7EB;
+      --txt:        #111827;
+      --txt-muted:  #6B7280;
+      --txt-sm:     #9CA3AF;
+      --shadow:     0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+      --shadow-md:  0 4px 6px -1px rgba(0,0,0,.07), 0 2px 4px -1px rgba(0,0,0,.04);
+      --radius:     12px;
+      --radius-sm:  8px;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--txt);
+      min-height: 100vh;
+    }
+
+    /* ── Nav ──────────────────────────────────────── */
+    nav {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--txt);
+    }
+    .nav-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--purple);
+    }
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .nav-btn {
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--txt-muted);
+      transition: all .15s;
+    }
+    .nav-btn:hover { color: var(--txt); }
+    .nav-btn.active-nav {
+      background: var(--txt);
+      color: #fff;
+    }
+
+    /* ── Tabs ─────────────────────────────────────── */
+    .tabs {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      gap: 0;
+    }
+    .tab {
+      padding: 12px 20px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--txt-muted);
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: all .15s;
+    }
+    .tab:hover { color: var(--txt); }
+    .tab.active { color: var(--txt); border-bottom-color: var(--txt); }
+
+    /* ── Page containers ──────────────────────────── */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ─────────────────────────────────────────────── */
+    /*  PAGE 1 — VÉRIFICATION                          */
+    /* ─────────────────────────────────────────────── */
+    .p1-wrap { max-width: 780px; margin: 0 auto; padding: 32px 16px 48px; }
+
+    .section-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      color: var(--txt-sm);
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    /* Hero card */
+    .hero-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      box-shadow: var(--shadow);
+    }
+    .badge-tn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--green-lt);
+      color: #065F46;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+    }
+    .badge-tn::before { content: "🇹🇳"; font-size: 13px; }
+    .hero-title { font-size: 26px; font-weight: 800; line-height: 1.2; margin-bottom: 4px; }
+    .hero-title span { color: var(--purple); }
+    .hero-desc { color: var(--txt-muted); font-size: 14px; margin-bottom: 20px; margin-top: 6px; }
+
+    /* Search input */
+    .search-wrap {
+      display: flex;
+      align-items: center;
+      border: 1.5px solid var(--purple);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: #fff;
+    }
+    .search-icon { padding: 0 12px; font-size: 16px; color: var(--txt-muted); }
+    .search-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-size: 14px;
+      padding: 12px 4px;
+      color: var(--txt);
+      background: transparent;
+    }
+    .search-input::placeholder { color: var(--txt-sm); }
+    .search-btn {
+      padding: 12px 20px;
+      background: var(--txt);
+      color: #fff;
+      border: none;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .15s;
+      white-space: nowrap;
+    }
+    .search-btn:hover { opacity: .85; }
+    .search-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* Quick buttons */
+    .quick-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .quick-label { font-size: 13px; color: var(--txt-muted); }
+    .quick-chip {
+      padding: 5px 12px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      font-size: 13px;
+      color: var(--txt);
+      background: #fff;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .quick-chip:hover { border-color: var(--purple); color: var(--purple); }
+
+    /* ── Result card ──────────────────────────────── */
+    #resultCard { margin-top: 24px; }
+    .result-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* Header */
+    .res-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .res-header-left { display: flex; align-items: center; gap: 14px; }
+    .check-circle {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 700; flex-shrink: 0;
+    }
+    .check-circle.covered { background: var(--purple-lt); color: var(--purple); }
+    .check-circle.not-covered { background: #FEE2E2; color: #DC2626; }
+    .res-title { font-size: 15px; font-weight: 700; }
+    .res-subtitle { font-size: 13px; color: var(--txt-muted); margin-top: 2px; }
+
+    /* Type badge */
+    .type-badge {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .type-badge.fibre_5g { background: var(--purple-lt); color: var(--purple); }
+    .type-badge.fibre    { background: var(--green-lt);  color: #065F46; }
+    .type-badge._5g      { background: var(--blue-lt);   color: #1D4ED8; }
+
+    /* Data grid */
+    .res-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--border);
+    }
+    .res-cell {
+      padding: 18px 24px;
+      border-right: 1px solid var(--border);
+    }
+    .res-cell:nth-child(2),
+    .res-cell:nth-child(4) { border-right: none; }
+    .res-cell:nth-child(1),
+    .res-cell:nth-child(2) { border-bottom: 1px solid var(--border); }
+    .cell-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      color: var(--txt-sm);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .cell-val { font-size: 15px; font-weight: 600; color: var(--txt); }
+    .cell-val.purple { color: var(--purple); }
+    .cell-val.green  { color: var(--green); }
+    .cell-val.blue   { color: var(--blue); }
+    .stars { color: var(--gold); font-size: 18px; letter-spacing: 2px; }
+
+    /* Stats footer */
+    .res-stats { padding: 20px 24px; border-bottom: 1px solid var(--border); }
+    .res-stats-lbl {
+      font-size: 10px; font-weight: 700;
+      letter-spacing: .08em; color: var(--txt-sm);
+      text-transform: uppercase; margin-bottom: 14px;
+    }
+    .res-stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; text-align: center; }
+    .stat-num { font-size: 28px; font-weight: 800; color: var(--txt); display: block; }
+    .stat-lbl { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; color: var(--txt-sm); text-transform: uppercase; }
+
+    /* Page hint */
+    .page-hint {
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .07em;
+      color: var(--txt-sm);
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .page-hint:hover { background: var(--bg); }
+    .arrow-btn {
+      width: 32px; height: 32px;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      background: #fff;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .15s;
+    }
+    .arrow-btn:hover { background: var(--txt); color: #fff; border-color: var(--txt); }
+
+    /* Error / loading */
+    .error-msg {
+      display: flex; align-items: center; gap: 10px;
+      padding: 16px 20px;
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      border-radius: var(--radius-sm);
+      color: #DC2626; font-size: 14px;
+      margin-top: 20px;
+    }
+    .loading-pulse {
+      display: flex; align-items: center; gap: 10px;
+      padding: 16px 20px;
+      background: var(--purple-lt);
+      border: 1px solid #DDD6FE;
+      border-radius: var(--radius-sm);
+      color: var(--purple); font-size: 14px;
+      margin-top: 20px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+    }
+
+    /* ─────────────────────────────────────────────── */
+    /*  PAGE 2 — CARTE                                 */
+    /* ─────────────────────────────────────────────── */
+    .p2-wrap { display: flex; height: calc(100vh - 105px); }
+
+    /* Sidebar */
+    .map-sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      background: var(--card);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 20px;
+    }
+    .sidebar-section { margin-bottom: 22px; }
+    .sidebar-title {
+      font-size: 11px; font-weight: 700;
+      letter-spacing: .08em; color: var(--txt-sm);
+      text-transform: uppercase; margin-bottom: 12px;
+    }
+
+    /* Legend */
+    .legend-row {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; color: var(--txt); margin-bottom: 7px;
+    }
+    .legend-dot { width: 11px; height: 11px; border-radius: 50%; }
+    .legend-dot.fibre_5g { background: var(--purple); }
+    .legend-dot.fibre    { background: var(--green); }
+    .legend-dot._5g      { background: var(--blue); }
+
+    /* Filters */
+    .filter-row {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; color: var(--txt);
+      margin-bottom: 8px; cursor: pointer;
+    }
+    .filter-row input[type=checkbox] {
+      accent-color: var(--purple);
+      width: 15px; height: 15px; cursor: pointer;
+    }
+
+    /* Zones list */
+    .zone-item {
+      font-size: 13px; color: var(--txt-muted);
+      padding: 5px 0;
+      border-bottom: 1px solid #F3F4F6;
+      cursor: pointer;
+      transition: color .1s;
+    }
+    .zone-item:hover { color: var(--purple); }
+    .zones-count { font-size: 11px; color: var(--txt-sm); margin-top: 8px; }
+
+    /* Map */
+    #map { flex: 1; z-index: 0; }
+
+    /* ─────────────────────────────────────────────── */
+    /*  PAGE 3 — RAPPORT                               */
+    /* ─────────────────────────────────────────────── */
+    .p3-wrap { max-width: 900px; margin: 0 auto; padding: 32px 16px 48px; }
+
+    /* Stats cards */
+    .stats-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+    .stat-card .big-num { font-size: 38px; font-weight: 800; color: var(--txt); display: block; }
+    .stat-card .big-lbl { font-size: 11px; font-weight: 600; letter-spacing: .07em; color: var(--txt-sm); text-transform: uppercase; margin-top: 4px; display: block; }
+
+    /* Region table */
+    .table-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .table-head {
+      padding: 20px 24px 12px;
+      font-size: 15px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+    }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      padding: 12px 20px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: .07em;
+      color: var(--txt-sm);
+      text-transform: uppercase;
+      text-align: left;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+    tbody tr { border-bottom: 1px solid #F3F4F6; transition: background .1s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--bg); }
+    tbody td { padding: 14px 20px; font-size: 13.5px; color: var(--txt); }
+    .tbl-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .tbl-badge.fibre_5g { background: var(--purple-lt); color: var(--purple); }
+    .tbl-badge.fibre    { background: var(--green-lt);  color: #065F46; }
+    .tbl-badge._5g      { background: var(--blue-lt);   color: #1D4ED8; }
+    .cov-bar {
+      height: 6px;
+      background: #F3F4F6;
+      border-radius: 99px;
+      overflow: hidden;
+      width: 120px;
+    }
+    .cov-fill { height: 100%; background: var(--purple); border-radius: 99px; }
+
+    /* ── Utilities ────────────────────────────────── */
+    .hidden { display: none !important; }
+    .divider { height: 1px; background: var(--border); margin: 0; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  NAV                                            -->
+<!-- ═══════════════════════════════════════════════ -->
+<nav>
+  <div class="nav-logo">
+    <div class="nav-dot"></div>
+    CouvertureNet
+  </div>
+  <div class="nav-right">
+    <button class="nav-btn active-nav" onclick="showPage(1)">Vérifier</button>
+    <button class="nav-btn" onclick="showPage(2)">Carte</button>
+    <button class="nav-btn" onclick="showPage(3)">Rapport</button>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  TABS                                           -->
+<!-- ═══════════════════════════════════════════════ -->
+<div class="tabs">
+  <button class="tab active" onclick="showPage(1)">Page 1 — Vérification</button>
+  <button class="tab" onclick="showPage(2)">Page 2 — Carte</button>
+  <button class="tab" onclick="showPage(3)">Page 3 — Rapport</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  PAGE 1 — VÉRIFICATION                          -->
+<!-- ═══════════════════════════════════════════════ -->
+<div id="page1" class="page active">
+  <div class="p1-wrap">
+
+    <div class="section-label">HERO — RECHERCHE D'ADRESSE</div>
+
+    <!-- Hero card -->
+    <div class="hero-card">
+      <div class="badge-tn">Tunisie</div>
+      <div class="hero-title">Vérifiez votre éligibilité<br><span>Fibre &amp; 5G</span></div>
+      <div class="hero-desc">Saisissez votre adresse pour connaître les réseaux disponibles chez vous.</div>
+
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input
+          id="searchInput"
+          class="search-input"
+          type="text"
+          placeholder="Ex : Ariana, La Marsa, Sfax…"
+          onkeydown="if(event.key==='Enter') doVerifier()"
+        />
+        <button id="searchBtn" class="search-btn" onclick="doVerifier()">Vérifier</button>
+      </div>
+
+      <div class="quick-row">
+        <span class="quick-label">Essayez :</span>
+        <button class="quick-chip" onclick="quickSearch('Tunis')">Tunis</button>
+        <button class="quick-chip" onclick="quickSearch('Sfax')">Sfax</button>
+        <button class="quick-chip" onclick="quickSearch('Sousse')">Sousse</button>
+        <button class="quick-chip" onclick="quickSearch('La Marsa')">La Marsa</button>
+      </div>
+    </div>
+
+    <!-- Result area -->
+    <div id="resultArea"></div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  PAGE 2 — CARTE                                 -->
+<!-- ═══════════════════════════════════════════════ -->
+<div id="page2" class="page">
+  <div class="p2-wrap">
+
+    <!-- Sidebar -->
+    <div class="map-sidebar">
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">Légende</div>
+        <div class="legend-row"><div class="legend-dot fibre_5g"></div>Fibre + 5G</div>
+        <div class="legend-row"><div class="legend-dot fibre"></div>Fibre</div>
+        <div class="legend-row"><div class="legend-dot _5g"></div>5G</div>
+      </div>
+
+      <div class="divider"></div>
+      <div style="height:18px"></div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">Filtres</div>
+        <label class="filter-row">
+          <input type="checkbox" id="f_fibre_5g" checked onchange="updateMap()">Fibre + 5G
+        </label>
+        <label class="filter-row">
+          <input type="checkbox" id="f_fibre" checked onchange="updateMap()">Fibre
+        </label>
+        <label class="filter-row">
+          <input type="checkbox" id="f_5g" checked onchange="updateMap()">5G
+        </label>
+      </div>
+
+      <div class="divider"></div>
+      <div style="height:18px"></div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title" id="zoneListTitle">Zones (—)</div>
+        <div id="zoneList"></div>
+      </div>
+
+    </div>
+
+    <!-- Leaflet map -->
+    <div id="map"></div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!--  PAGE 3 — RAPPORT                               -->
+<!-- ═══════════════════════════════════════════════ -->
+<div id="page3" class="page">
+  <div class="p3-wrap">
+
+    <div class="section-label" style="margin-bottom:20px">RAPPORT — STATISTIQUES DE COUVERTURE</div>
+
+    <!-- Stats cards -->
+    <div class="stats-cards">
+      <div class="stat-card">
+        <span class="big-num" id="r_zones">—</span>
+        <span class="big-lbl">Zones totales</span>
+      </div>
+      <div class="stat-card">
+        <span class="big-num" id="r_regions">—</span>
+        <span class="big-lbl">Régions couvertes</span>
+      </div>
+      <div class="stat-card">
+        <span class="big-num" id="r_verifs">—</span>
+        <span class="big-lbl">Vérifications</span>
+      </div>
+    </div>
+
+    <!-- Region table -->
+    <div class="table-card">
+      <div class="table-head">Couverture par région</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Région</th>
+            <th>Zones</th>
+            <th>Type</th>
+            <th>Niveau moy.</th>
+            <th>Couverture</th>
+          </tr>
+        </thead>
+        <tbody id="regionTbody">
+          <tr><td colspan="5" style="text-align:center;color:var(--txt-sm);padding:32px">Chargement…</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ═══════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════
+let currentPage = 1;
+let mapInstance = null;
+let allZones    = [];
+let mapCircles  = [];   // {circle, type_reseau}
+
+const TYPE_COLORS = { fibre_5g: '#7C3AED', fibre: '#10B981', '5g': '#3B82F6' };
+const TYPE_LABELS = { fibre_5g: 'Fibre + 5G', fibre: 'Fibre', '5g': '5G' };
+
+// ═══════════════════════════════════════════════════
+//  PAGE SWITCHING
+// ═══════════════════════════════════════════════════
+function showPage(n) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page' + n).classList.add('active');
+
+  document.querySelectorAll('.tab').forEach((t, i) =>
+    t.classList.toggle('active', i + 1 === n));
+  document.querySelectorAll('.nav-btn').forEach((b, i) =>
+    b.classList.toggle('active-nav', i + 1 === n));
+
+  currentPage = n;
+  if (n === 2) initMap();
+  if (n === 3) loadStats();
+}
+
+// ═══════════════════════════════════════════════════
+//  VÉRIFICATION
+// ═══════════════════════════════════════════════════
+function quickSearch(adresse) {
+  document.getElementById('searchInput').value = adresse;
+  doVerifier();
+}
+
+async function doVerifier() {
+  const adresse = document.getElementById('searchInput').value.trim();
+  if (!adresse) return;
+
+  const btn = document.getElementById('searchBtn');
+  btn.disabled = true;
+  btn.textContent = '…';
+
+  const area = document.getElementById('resultArea');
+  area.innerHTML = `
+    <div class="loading-pulse">
+      <div class="spinner"></div>
+      Vérification en cours…
+    </div>`;
+
+  try {
+    const res  = await fetch('/api/verifier', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ adresse })
+    });
+    const data = await res.json();
+    renderResult(data, adresse);
+  } catch (_) {
+    area.innerHTML = `<div class="error-msg">⚠️ Erreur de connexion au serveur.</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Vérifier';
+  }
+}
+
+function renderResult(data, adresse) {
+  const area = document.getElementById('resultArea');
+
+  // API error
+  if (data.erreur) {
+    area.innerHTML = `<div class="error-msg">❌ ${data.erreur}</div>`;
+    return;
+  }
+
+  const r = data.resultat;
+
+  if (!r.couvert) {
+    area.innerHTML = `
+      <div class="result-card" style="margin-top:24px">
+        <div class="res-header">
+          <div class="res-header-left">
+            <div class="check-circle not-covered">✕</div>
+            <div>
+              <div class="res-title">Zone non couverte</div>
+              <div class="res-subtitle">${adresse} — aucun réseau disponible</div>
+            </div>
+          </div>
+        </div>
+        <div style="padding:20px 24px;color:var(--txt-muted);font-size:14px">
+          Cette adresse n'est pas encore couverte par notre réseau Fibre ou 5G.
+        </div>
+      </div>`;
+    return;
+  }
+
+  const z       = r.meilleure_zone;
+  const tlabel  = TYPE_LABELS[z.type_reseau] || z.type_reseau;
+  const tclass  = z.type_reseau === '5g' ? '_5g' : z.type_reseau;
+  const vclass  = z.type_reseau === '5g' ? 'blue' : z.type_reseau === 'fibre' ? 'green' : 'purple';
+
+  area.innerHTML = `
+    <div class="result-card" style="margin-top:24px">
+
+      <!-- Header -->
+      <div class="res-header">
+        <div class="res-header-left">
+          <div class="check-circle covered">✓</div>
+          <div>
+            <div class="res-title">Zone couverte</div>
+            <div class="res-subtitle">${adresse} — coordonnées trouvées</div>
+          </div>
+        </div>
+        <span class="type-badge ${tclass}">${tlabel}</span>
+      </div>
+
+      <!-- Data grid -->
+      <div class="res-grid">
+        <div class="res-cell">
+          <div class="cell-lbl">Zone la plus proche</div>
+          <div class="cell-val">${z.nom}</div>
+        </div>
+        <div class="res-cell">
+          <div class="cell-lbl">Distance</div>
+          <div class="cell-val">${z.distance_km} km</div>
+        </div>
+        <div class="res-cell">
+          <div class="cell-lbl">Type de réseau</div>
+          <div class="cell-val ${vclass}">${tlabel}</div>
+        </div>
+        <div class="res-cell">
+          <div class="cell-lbl">Qualité signal</div>
+          <div class="cell-val stars">${z.etoiles}</div>
+        </div>
+      </div>
+
+      <!-- Global stats -->
+      <div class="res-stats">
+        <div class="res-stats-lbl">Statistiques globales</div>
+        <div class="res-stats-grid">
+          <div><span class="stat-num" id="gs_zones">—</span><span class="stat-lbl">Zones</span></div>
+          <div><span class="stat-num" id="gs_reg">—</span><span class="stat-lbl">Régions</span></div>
+          <div><span class="stat-num" id="gs_verif">—</span><span class="stat-lbl">Vérifications</span></div>
+        </div>
+      </div>
+
+      <!-- Page hint -->
+      <div class="page-hint" onclick="showPage(2)">
+        <span>Page 2 — Carte interactive des zones</span>
+        <button class="arrow-btn" onclick="event.stopPropagation();showPage(2)">↓</button>
+      </div>
+
+    </div>`;
+
+  // Fetch live stats for inline display
+  fetch('/api/stats')
+    .then(r => r.json())
+    .then(s => {
+      const gz = document.getElementById('gs_zones');
+      const gr = document.getElementById('gs_reg');
+      const gv = document.getElementById('gs_verif');
+      if (gz) gz.textContent = s.total_zones;
+      if (gr) gr.textContent = s.regions_count;
+      if (gv) gv.textContent = s.total_recherches;
+    })
+    .catch(() => {});
+}
+
+// ═══════════════════════════════════════════════════
+//  MAP
+// ═══════════════════════════════════════════════════
+async function initMap() {
+  if (mapInstance) { mapInstance.invalidateSize(); return; }
+
+  mapInstance = L.map('map').setView([34.5, 10.0], 6);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>',
+    maxZoom: 18
+  }).addTo(mapInstance);
+
+  await loadZones();
+}
+
+async function loadZones() {
+  try {
+    const res = await fetch('/api/zones');
+    allZones  = await res.json();
+  } catch (_) { allZones = []; }
+
+  renderZoneList();
+  updateMap();
+}
+
+function renderZoneList() {
+  const list  = document.getElementById('zoneList');
+  const title = document.getElementById('zoneListTitle');
+  title.textContent = `Zones (${allZones.length})`;
+
+  list.innerHTML = allZones.map(z => `
+    <div class="zone-item" onclick="focusZone(${z.lat_centre},${z.lng_centre},${z.id})">
+      ${z.nom}
+    </div>`).join('');
+}
+
+function focusZone(lat, lng) {
+  if (mapInstance) mapInstance.setView([lat, lng], 12);
+  showPage(2);
+}
+
+function updateMap() {
+  if (!mapInstance) return;
+  mapCircles.forEach(c => c.remove());
+  mapCircles = [];
+
+  const filters = {
+    fibre_5g: document.getElementById('f_fibre_5g').checked,
+    fibre:    document.getElementById('f_fibre').checked,
+    '5g':     document.getElementById('f_5g').checked
+  };
+
+  allZones.forEach(z => {
+    if (!filters[z.type_reseau]) return;
+    const color  = TYPE_COLORS[z.type_reseau];
+    const circle = L.circle([z.lat_centre, z.lng_centre], {
+      radius:      z.rayon_km * 1000,
+      color,
+      fillColor:   color,
+      fillOpacity: 0.18,
+      weight:      1.5
+    }).addTo(mapInstance);
+
+    circle.bindPopup(`
+      <b>${z.nom}</b><br>
+      ${z.region}<br>
+      <span style="color:${color};font-weight:600">${TYPE_LABELS[z.type_reseau]}</span><br>
+      Niveau : ${z.etoiles}
+    `);
+    mapCircles.push(circle);
+  });
+}
+
+// ═══════════════════════════════════════════════════
+//  STATS / RAPPORT
+// ═══════════════════════════════════════════════════
+async function loadStats() {
+  try {
+    const res   = await fetch('/api/stats');
+    const stats = await res.json();
+
+    document.getElementById('r_zones').textContent   = stats.total_zones;
+    document.getElementById('r_regions').textContent = stats.regions_count;
+    document.getElementById('r_verifs').textContent  = stats.total_recherches;
+
+    const maxZones = Math.max(...stats.by_region.map(r => r.zones), 1);
+
+    document.getElementById('regionTbody').innerHTML = stats.by_region.map(r => {
+      const tclass   = r.type_dominant === '5g' ? '_5g' : r.type_dominant;
+      const tlabel   = TYPE_LABELS[r.type_dominant] || r.type_dominant;
+      const nRound   = Math.round(r.niveau_moy);
+      const stars    = '★'.repeat(nRound) + '☆'.repeat(5 - nRound);
+      const barPct   = Math.round((r.zones / maxZones) * 100);
+
+      return `<tr>
+        <td><strong>${r.region}</strong></td>
+        <td>${r.zones}</td>
+        <td><span class="tbl-badge ${tclass}">${tlabel}</span></td>
+        <td class="stars" style="font-size:14px">${stars}</td>
+        <td><div class="cov-bar"><div class="cov-fill" style="width:${barPct}%"></div></div></td>
+      </tr>`;
+    }).join('');
+
+  } catch (_) {
+    document.getElementById('regionTbody').innerHTML =
+      `<tr><td colspan="5" style="text-align:center;color:var(--txt-sm);padding:32px">Erreur de chargement</td></tr>`;
+  }
+}
+</script>
+</body>
+</html>
